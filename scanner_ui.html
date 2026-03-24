@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student ID Scanner — Veer Surendra Sai University of Technology</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #08090d;
+    --surface:  #0f1117;
+    --card:     #161820;
+    --border:   #1e2130;
+    --accent:   #00e5a0;
+    --danger:   #ff3d5a;
+    --muted:    #4a5068;
+    --text:     #c0c4d1;
+    --subtext:  #7880a0;
+    --mono:     'Space Mono', monospace;
+    --sans:     'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .logo-ring {
+    width: 36px; height: 36px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .logo-ring svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 2; }
+  header h1 { font-size: 1rem; font-weight: 600; letter-spacing: .03em; }
+  header span { font-family: var(--mono); font-size: .72rem; color: var(--subtext); margin-left: auto; }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(0,229,160,.4); }
+    50%      { opacity:.6; box-shadow: 0 0 0 6px rgba(0,229,160,0); }
+  }
+
+  /* ── MAIN GRID ── */
+  main {
+    padding: 28px 32px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    align-items: start;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* ── RESULT PANEL ── */
+  .result-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .status-card {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 28px 24px;
+    transition: all .4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .status-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .4s;
+  }
+  .status-card.granted::before { background: radial-gradient(ellipse at top, rgba(0,229,160,.08) 0%, transparent 65%); opacity: 1; }
+  .status-card.denied::before  { background: radial-gradient(ellipse at top, rgba(255,61,90,.08)  0%, transparent 65%); opacity: 1; }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    margin-bottom: 18px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    color: var(--subtext);
+    transition: all .4s;
+  }
+  .granted .status-badge { background: rgba(0,229,160,.12); border-color: var(--accent); color: var(--accent); }
+  .denied  .status-badge { background: rgba(255,61,90,.12);  border-color: var(--danger); color: var(--danger); }
+
+  .status-icon {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255,255,255,.04);
+    margin-bottom: 12px;
+    transition: all .4s;
+  }
+  .granted .status-icon { background: rgba(0,229,160,.15); }
+  .denied  .status-icon { background: rgba(255,61,90,.15); }
+  .status-icon svg { width: 24px; height: 24px; stroke-width: 2.5; fill: none; }
+  .granted .status-icon svg { stroke: var(--accent); }
+  .denied  .status-icon svg  { stroke: var(--danger); }
+
+  .student-name {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    transition: color .3s;
+  }
+  .student-meta {
+    font-size: .85rem;
+    color: var(--subtext);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 18px;
+  }
+  .student-meta span { display: flex; align-items: center; gap: 5px; }
+
+  .id-chip {
+    font-family: var(--mono);
+    font-size: .75rem;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    color: var(--subtext);
+    word-break: break-all;
+  }
+  .granted .id-chip { border-color: rgba(0,229,160,.25); color: rgba(0,229,160,.8); }
+  .denied  .id-chip { border-color: rgba(255,61,90,.25);  color: rgba(255,61,90,.8); }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-box .num {
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-box .lbl { font-size: .72rem; color: var(--subtext); text-transform: uppercase; letter-spacing: .06em; }
+  .stat-box.g .num { color: var(--accent); }
+  .stat-box.d .num { color: var(--danger); }
+
+  /* ── MANUAL SCAN ── */
+  .manual-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .manual-box label { font-size: .8rem; color: var(--subtext); display: block; margin-bottom: 8px; letter-spacing: .04em; }
+  .manual-row { display: flex; gap: 8px; }
+  .manual-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: .82rem;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .manual-row input:focus { border-color: var(--accent); }
+  .manual-row button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: .82rem;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .manual-row button:hover { opacity: .85; }
+
+  /* ── LOG TABLE ── */
+  .log-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .log-panel h2 {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--subtext);
+    font-weight: 600;
+  }
+  .log-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th { padding: 12px 16px; text-align: left; font-family: var(--mono); font-size: .7rem; color: var(--subtext); font-weight: 400; letter-spacing: .05em; }
+  td { padding: 11px 16px; border-bottom: 1px solid rgba(255,255,255,.03); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background .15s;-webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translate3d(0,0,0); }
+  tbody tr:hover { background: rgba(255,255,255,.02); }
+
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .pill.g { background: rgba(0,229,160,.12); color: var(--accent); border: 1px solid rgba(0,229,160,.25); }
+  .pill.d { background: rgba(255,61,90,.12);  color: var(--danger); border: 1px solid rgba(255,61,90,.25); }
+
+  .ts { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+  .empty { text-align: center; padding: 40px; color: var(--muted); font-size: .85rem; }
+
+  /* ── FLASH OVERLAY ── */
+  .flash {
+    position: fixed; inset: 0; pointer-events: none;
+    opacity: 0; z-index: 100;
+    transition: opacity .15s;
+  }
+  .flash.show { opacity: 1; }
+  .flash.g { background: rgba(0,229,160,.06); }
+  .flash.d { background: rgba(255,61,90,.06); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 14px;
+    font-size: .72rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+
+  @keyframes slideIn {
+    from { opacity:0; transform: translateY(-8px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .new-row { animation: slideIn .3s ease; }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<header>
+  <div class="logo-ring">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M14 8h4v4h-4z"/><path d="M11 11h1v1h-1z"/><path d="M14 14h4v4h-4z"/></svg>
+  </div>
+  <h1>Student ID Scanner</h1>
+  <div class="live-dot"></div>
+  <span id="clock">—</span>
+</header>
+
+<main>
+  <!-- LEFT: result + stats + manual -->
+  <div class="result-panel">
+
+    <div class="status-card" id="statusCard">
+      <div class="status-badge" id="badge">
+        <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg>
+        <span id="badgeText">WAITING</span>
+      </div>
+      <div class="status-icon" id="statusIcon">
+        <svg id="statusSvg" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v4l3 3"/>
+        </svg>
+      </div>
+      <div class="student-name" id="studentName">Awaiting scan…</div>
+      <div class="student-meta" id="studentMeta">
+        <span>Point a student ID card at the camera</span>
+      </div>
+      <div class="id-chip" id="idChip">—</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="num" id="statTotal">0</div>
+        <div class="lbl">Total</div>
+      </div>
+      <div class="stat-box g">
+        <div class="num" id="statGranted">0</div>
+        <div class="lbl">Granted</div>
+      </div>
+      <div class="stat-box d">
+        <div class="num" id="statDenied">0</div>
+        <div class="lbl">Denied</div>
+      </div>
+    </div>
+
+    <div class="manual-box">
+      <label>MANUAL / DEMO SCAN</label>
+      <div class="manual-row">
+        <input id="manualInput" placeholder="e.g. STU-2024-001" />
+        <button onclick="manualScan()">Scan</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: log -->
+  <div class="log-panel">
+    <h2>Scan History</h2>
+    <div class="log-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>STATUS</th>
+            <th>NAME</th>
+            <th>DEPARTMENT</th>
+            <th>ID CODE</th>
+            <th>TIME</th>
+          </tr>
+        </thead>
+        <tbody id="logBody">
+          <tr><td colspan="5" class="empty">No scans yet — waiting for IDs…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer>Veer Surendra Sai University of Technology · Access Control System · Polling every 1s from localhost:5000</footer>
+
+<script>
+const API = "http://localhost:5000/api";
+let lastCode = null;
+let lastLogTimestamp = null;
+
+// Clock
+setInterval(() => {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("en-GB", { hour12: false });
+}, 1000);
+
+// ── Update result card ──────────────────────
+function updateCard(d) {
+  const card   = document.getElementById("statusCard");
+  const badge  = document.getElementById("badge");
+  const btxt   = document.getElementById("badgeText");
+  const icon   = document.getElementById("statusIcon");
+  const svg    = document.getElementById("statusSvg");
+  const name   = document.getElementById("studentName");
+  const meta   = document.getElementById("studentMeta");
+  const chip   = document.getElementById("idChip");
+
+  const granted = d.status === "GRANTED";
+  card.className  = "status-card " + (granted ? "granted" : "denied");
+  badge.className = "status-badge";
+  btxt.textContent = d.status;
+
+  if (granted) {
+    svg.innerHTML = `<path d="M20 6L9 17l-5-5"/>`;
+    name.textContent = d.name;
+    meta.innerHTML = `
+      <span>🎓 ${d.department}</span>
+      <span>📅 Year ${d.year}</span>`;
+  } else {
+    svg.innerHTML = `<path d="M18 6L6 18M6 6l12 12"/>`;
+    name.textContent = "Access Denied";
+    meta.innerHTML = `<span>ID not registered in this institution</span>`;
+  }
+
+  chip.textContent = d.code || "—";
+
+  // Flash overlay
+  const flash = document.getElementById("flash");
+  flash.className = "flash show " + (granted ? "g" : "d");
+  setTimeout(() => flash.className = "flash", 400);
+}
+
+// ── Render log table ──────────────────────
+function renderLog(rows) {
+  const tbody = document.getElementById("logBody");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="empty">No scans yet…</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.slice(0, 40).map((r, i) => {
+    const g = r.status === "GRANTED";
+    const ts = new Date(r.timestamp).toLocaleTimeString("en-GB", { hour12: false });
+    return `<tr class="${i === 0 ? 'new-row' : ''}">
+      <td><span class="pill ${g ? 'g' : 'd'}">${r.status}</span></td>
+      <td>${r.name}</td>
+      <td>${r.department}</td>
+      <td style="font-family:var(--mono);font-size:.72rem">${r.code}</td>
+      <td class="ts">${ts}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ── Poll last scan ──────────────────────
+async function pollScan() {
+  try {
+    const r = await fetch(`${API}/last_scan`);
+    const d = await r.json();
+    if (d.status !== "IDLE" && d.code !== lastCode) {
+      lastCode = d.code;
+      updateCard(d);
+    }
+  } catch { /* backend not running */ }
+}
+
+// ── Poll stats ──────────────────────
+async function pollStats() {
+  try {
+    const r = await fetch(`${API}/stats`);
+    const d = await r.json();
+    document.getElementById("statTotal").textContent   = d.total;
+    document.getElementById("statGranted").textContent = d.granted;
+    document.getElementById("statDenied").textContent  = d.denied;
+  } catch {}
+}
+
+// ── Poll log ──────────────────────
+async function pollLog() {
+  try {
+    const r = await fetch(`${API}/log?limit=40`);
+    const d = await r.json();
+    renderLog(d);
+  } catch {}
+}
+
+// ── Manual scan ──────────────────────
+async function manualScan() {
+  const code = document.getElementById("manualInput").value.trim();
+  if (!code) return;
+  try {
+    const r = await fetch(`${API}/manual_scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code })
+    });
+    const d = await r.json();
+    lastCode = d.code;
+    updateCard(d);
+    pollLog(); pollStats();
+    document.getElementById("manualInput").value = "";
+  } catch {
+    alert("Cannot reach backend. Make sure scanner_app.py is running on port 5000.");
+  }
+}
+
+// Enter key on manual input
+document.getElementById("manualInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") manualScan();
+});
+
+// ── Polling intervals ──────────────────────
+pollScan();  pollStats();  pollLog();
+setInterval(pollScan,  1000);
+setInterval(pollStats, 2000);
+setInterval(pollLog,   2000);
+</script>
+</body>
+</html>
